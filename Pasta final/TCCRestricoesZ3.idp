@@ -1,0 +1,337 @@
+vocabulary VTotal {
+    type Trabalho
+    type Horario
+    type Sala
+    type Dia
+    type Pessoa
+
+    aluno: Pessoa -> Bool
+    professor: Pessoa -> Bool
+    tecnico: Pessoa -> Bool
+    mestrando: Pessoa -> Bool
+
+    apresenta: Pessoa * Trabalho -> Bool
+    apresentacaoExcepcional: Pessoa * Trabalho -> Bool
+    orientadorExcepcional: Pessoa -> Bool
+    orienta: Pessoa * Trabalho -> Bool
+
+    avaliadorHabilitado: Pessoa -> Bool
+    avalia: Pessoa * Trabalho -> Bool
+
+
+    // Conjunto dos trabalhos apresentados por mestrandos.
+    apresentadoPorMestrando: Trabalho -> Bool
+
+    // Funcoes totais de alocacao: cada trabalho recebe sala e horario.
+    salaDoTrabalho: total Trabalho -> Sala
+    horarioDoTrabalho: total Trabalho -> Horario
+
+    // Dia correspondente a cada horario; fixado na estrutura.
+    horarioDisponivel: total Horario -> Dia
+}
+
+theory T: VTotal {
+
+    // Restrição 2 - Apresentacoes por alunos, mestrandos ou excecoes explicitas.
+    ! x in Pessoa, y in Trabalho:
+        apresenta(x,y) =>
+        (aluno(x) | mestrando(x) | apresentacaoExcepcional(x,y)).
+
+    
+    // Restricao 3 - Apenas pessoas habilitadas e pertencentes as categorias permitidas podem avaliar.
+    ! x in Pessoa, y in Trabalho:
+        avalia(x,y) =>(avaliadorHabilitado(x) & (professor(x) | tecnico(x) | mestrando(x))).
+
+    // Restrição 5 - Não avaliar um trabalho que orienta.
+    ! x in Pessoa, y in Trabalho:
+        avalia(x,y) => ~orienta(x,y).
+
+    // Restrição 6 - Mestrando nao avalia trabalho apresentado por mestrando.
+    ! x in Pessoa, y in Trabalho:
+        (mestrando(x) & avalia(x,y)) => ~apresentadoPorMestrando(y).
+
+    // Restrição 7 - Cada trabalho deve receber exatamente dois avaliadores.
+    ! y in Trabalho:
+        #{x in Pessoa: avalia(x,y)} = 2.
+
+    // Restrição 8 - Um avaliador nao avalia dois trabalhos no mesmo horario.
+    ! x in Pessoa, h in Horario:
+        #{y in Trabalho:
+            avalia(x,y) & horarioDoTrabalho(y) = h} =< 1.
+
+    // Restrição 10 - Nao avaliar enquanto ocorre apresentacao orientada.
+    ! x in Pessoa, h in Horario:
+        (#{y in Trabalho:
+            avalia(x,y) & horarioDoTrabalho(y) = h} > 0) =>
+        (#{y in Trabalho:
+            orienta(x,y) & horarioDoTrabalho(y) = h} = 0).
+
+    // Restrição 11 - Nao ter duas orientacoes simultaneas, salvo excecao.
+    ! x in Pessoa, h in Horario:
+        ~orientadorExcepcional(x) =>
+        (#{y in Trabalho:
+            orienta(x,y) & horarioDoTrabalho(y) = h} =< 1).
+
+    // Restrição 12 - Uma sala tem no maximo um trabalho por horario.
+    ! s in Sala, h in Horario:
+        #{y in Trabalho:
+            salaDoTrabalho(y) = s & horarioDoTrabalho(y) = h} =< 1.
+
+    // Restrição 13 - Limite de quatro trabalhos por avaliador.
+    ! x in Pessoa:
+        #{y in Trabalho: avalia(x,y)} =< 4.
+}
+
+structure S: VTotal {
+    Pessoa := {
+        P001, P002, P003, P004, P005, P007, P008, P009, P010, P011,
+        P012, P013, P014, P015, P016, P018, P019, P020, P021, P022,
+        P023, P024, P025, P026, P027, P028, P030, P033, P034, P035,
+        P036, P037, P038, P042, P043, P045, P046, P047, P048, P049,
+        P050, P051, P052, P053, P054, P055, P056, P057, P058, P059,
+        P060, P061, P062, P063, P064, P065, P066, P067, P068, P069,
+        P070, P071, P072, P073, P074, P076, P077, P078, P079, P080,
+        P082, P083, P084, P085, P086, P087, P088, P089, P090, P091,
+        P092, P093, P094, P095, P096, P098, P099, P100, P101, P102,
+        P103, P105, P106, P107, P108, P109, P110, P111, P112, P113,
+        P114, P115, P116, P117, P118, P120, P121, P122, P123, P124,
+        P125, P126, P127, P128, P129, P130, P131, P132, P133, P134,
+        P135, P136, P137, P138, P139, P140, P141, P142, P143, P144,
+        P145, P146, P147, P148, P149, P150, P151, P152, P153, P154,
+        P155, P156, P157, P158, P159, P160, P161, P162, P163, P164,
+        P166, P167, P168, P169, P170, P171, P172, P173, P174, P175,
+        P176, P177, P178, P179, P181, P183, P184, P185, P186, P187,
+        P188, P189, P190, P192, P193, P194, P195, P197, P198, P199,
+        P200, P201, P202, P203, P204, P205, P207, P208, P209, P210,
+        P211, P212, P213, P214, P215, P216, P217, P218, P219, P220,
+        P221, P222, P223, P224, P225, P226, P227, P228, P229, P230,
+        P231, P232, P233, P234, P235, P236, P237, P238, P240, P241,
+        P242, P243, P244, P245, P246, P247, P248, P249, P250, P251,
+        P252, P253, P254, P255, P256, P257, P258, P259, P261, P262,
+        P263, P265, P266, P268, P269, P270, P271, P272, P273, P274,
+        P275, P276, P277, P278, P279, P280, P281, P282, P283, P284,
+        P285, P287, P288, P289, P290, P291, P292, P293, P294, P295,
+        P296, P297, P298, P299, P300, P301, P302, P303, P304, P306,
+        P307, P308, P309, P310, P311, P313, P314, P315, P316, P317,
+        P318, P319, P320, P321, P322, P324, P325, P326, P327
+    }.
+
+    Trabalho := {
+        T001, T002, T003, T004, T005, T006, T007, T008, T009, T010,
+        T011, T012, T013, T014, T015, T016, T017, T018, T019, T020,
+        T021, T022, T023, T024, T025, T026, T027, T028, T029, T030,
+        T031, T032, T033, T034, T035, T036, T037, T038, T039, T040,
+        T041, T042, T043, T044, T045, T046, T047, T048, T049, T050,
+        T051, T052, T053, T054, T055, T056, T057, T058, T059, T060,
+        T061, T062, T063, T064, T065, T066, T067, T068, T069, T070,
+        T071, T072, T073, T074, T075, T076, T077, T078, T079, T080,
+        T081, T082, T083, T084, T085, T086, T087, T088, T089, T090,
+        T091, T092, T093, T094, T095, T096, T097, T098, T099, T100,
+        T101, T102, T103, T104, T105, T106, T107, T108, T109, T110,
+        T111, T112, T113, T114, T115, T116, T117, T118, T119, T120,
+        T121, T122, T123, T124, T125, T126, T127, T128, T129, T130,
+        T131, T132, T133, T134, T135, T136, T137, T138, T139, T140,
+        T141, T142, T143, T144, T145, T146, T147, T148, T149, T150,
+        T151, T152, T153, T154, T155, T156, T157, T158, T159, T160,
+        T161, T162, T163, T164, T165, T166, T167, T168, T169, T170,
+        T171, T172, T173, T174, T175, T176, T177, T178, T179, T180,
+        T181, T182, T183, T184, T185, T186, T187, T188, T189, T190,
+        T191, T192, T193, T194, T195
+    }.
+
+    Sala := {
+        S01, S02, S03, S04, S05, S06, S07, S08
+    }.
+
+    Horario := {
+        H001, H002, H003, H004, H005, H006, H007, H008, H009, H010,
+        H011, H012, H013, H014, H015, H016, H017, H018, H019, H020,
+        H021, H022, H023, H024, H025
+    }.
+
+    Dia := {
+        D01, D02, D03
+    }.
+
+    aluno := {
+        P001, P002, P004, P007, P008, P009, P010, P012, P013, P014,
+        P015, P016, P018, P019, P020, P024, P026, P028, P030, P036,
+        P037, P038, P042, P043, P045, P049, P052, P056, P058, P062,
+        P068, P069, P070, P071, P072, P073, P074, P077, P078, P080,
+        P083, P085, P089, P090, P091, P092, P094, P098, P099, P101,
+        P103, P105, P106, P107, P108, P109, P112, P113, P116, P118,
+        P120, P121, P122, P124, P125, P130, P133, P134, P136, P138,
+        P141, P144, P145, P146, P148, P149, P150, P151, P152, P155,
+        P156, P158, P164, P166, P167, P169, P170, P171, P172, P173,
+        P174, P175, P176, P177, P179, P181, P183, P184, P186, P187,
+        P188, P189, P190, P192, P194, P195, P198, P201, P202, P204,
+        P205, P209, P210, P211, P212, P213, P214, P215, P217, P218,
+        P220, P221, P222, P223, P224, P225, P226, P227, P228, P229,
+        P230, P233, P234, P235, P236, P237, P241, P242, P244, P248,
+        P249, P250, P253, P255, P259, P261, P263, P269, P271, P272,
+        P273, P274, P275, P279, P281, P284, P285, P287, P289, P290,
+        P294, P295, P297, P298, P299, P301, P302, P306, P308, P309,
+        P310, P313, P315, P316, P317, P318, P320, P324, P325, P326,
+        P327
+    }.
+
+    professor := {
+        P003, P021, P022, P027, P034, P035, P046, P050, P053, P054,
+        P055, P057, P059, P060, P061, P063, P067, P076, P082, P086,
+        P087, P095, P096, P114, P115, P123, P126, P127, P129, P131,
+        P139, P142, P143, P153, P154, P159, P160, P161, P163, P178,
+        P185, P199, P200, P203, P207, P219, P231, P238, P243, P257,
+        P265, P266, P268, P276, P278, P280, P288, P291, P296, P303,
+        P307, P311
+    }.
+
+    tecnico := {
+        P005, P023, P025, P047, P048, P051, P079, P084, P088, P093,
+        P110, P111, P128, P132, P135, P140, P157, P208, P216, P232,
+        P246, P247, P251, P252, P254, P256, P258, P270, P277, P282,
+        P292, P300, P304, P321, P322
+    }.
+
+    mestrando := {
+        P011, P033, P064, P065, P066, P100, P102, P117, P137, P147,
+        P162, P168, P193, P197, P240, P245, P262, P283, P293, P314,
+        P319
+    }.
+
+    apresenta := {
+        (P235, T001), (P274, T002), (P070, T003), (P066, T004),
+        (P108, T005), (P213, T006), (P310, T007), (P074, T008),
+        (P204, T009), (P298, T010), (P316, T011), (P306, T012),
+        (P009, T013), (P134, T014), (P098, T015), (P205, T016),
+        (P189, T017), (P237, T018), (P068, T019), (P195, T020),
+        (P269, T021), (P103, T022), (P194, T023), (P089, T024),
+        (P255, T025), (P158, T026), (P155, T027), (P014, T028),
+        (P227, T029), (P281, T030), (P072, T031), (P317, T032),
+        (P308, T033), (P210, T034), (P109, T035), (P272, T036),
+        (P078, T037), (P136, T038), (P188, T039), (P279, T040),
+        (P166, T041), (P101, T042), (P112, T043), (P130, T044),
+        (P049, T045), (P218, T046), (P149, T047), (P223, T048),
+        (P234, T049), (P138, T050), (P275, T051), (P290, T052),
+        (P118, T053), (P309, T054), (P030, T055), (P056, T056),
+        (P313, T057), (P295, T058), (P193, T059), (P241, T060),
+        (P211, T061), (P091, T062), (P043, T063), (P271, T064),
+        (P092, T065), (P038, T066), (P273, T067), (P215, T068),
+        (P175, T069), (P024, T070), (P122, T071), (P133, T072),
+        (P013, T073), (P099, T074), (P248, T075), (P174, T076),
+        (P301, T077), (P164, T078), (P263, T079), (P249, T080),
+        (P008, T081), (P202, T082), (P083, T083), (P069, T084),
+        (P236, T085), (P012, T086), (P299, T087), (P201, T088),
+        (P209, T089), (P259, T090), (P326, T091), (P186, T092),
+        (P190, T093), (P250, T094), (P120, T095), (P090, T096),
+        (P287, T097), (P094, T098), (P124, T099), (P151, T100),
+        (P105, T101), (P198, T102), (P167, T103), (P085, T104),
+        (P224, T105), (P261, T106), (P325, T107), (P062, T108),
+        (P284, T109), (P172, T110), (P150, T111), (P173, T112),
+        (P080, T113), (P187, T114), (P141, T115), (P230, T116),
+        (P289, T117), (P229, T118), (P052, T119), (P225, T120),
+        (P125, T121), (P146, T122), (P226, T123), (P156, T124),
+        (P233, T125), (P297, T126), (P020, T127), (P179, T128),
+        (P036, T129), (P113, T130), (P010, T131), (P121, T132),
+        (P285, T133), (P221, T134), (P071, T135), (P244, T136),
+        (P192, T137), (P019, T138), (P176, T139), (P220, T140),
+        (P222, T141), (P045, T142), (P170, T143), (P106, T144),
+        (P181, T145), (P253, T146), (P116, T147), (P015, T148),
+        (P177, T149), (P018, T150), (P318, T151), (P242, T152),
+        (P107, T153), (P214, T154), (P028, T155), (P228, T156),
+        (P217, T157), (P026, T158), (P184, T159), (P004, T160),
+        (P073, T161), (P091, T162), (P315, T163), (P313, T164),
+        (P302, T165), (P058, T166), (P212, T167), (P171, T168),
+        (P294, T169), (P327, T170), (P152, T171), (P183, T172),
+        (P077, T173), (P016, T174), (P042, T175), (P026, T176),
+        (P145, T177), (P169, T178), (P320, T179), (P001, T180),
+        (P144, T181), (P148, T182), (P007, T183), (P002, T184),
+        (P037, T185), (P003, T186), (P324, T187), (P117, T188),
+        (P193, T189), (P147, T190), (P262, T191), (P197, T192),
+        (P011, T193), (P100, T194), (P245, T195)
+    }.
+
+    apresentacaoExcepcional := {
+        (P003, T186)
+    }.
+
+    orientadorExcepcional := {
+        P139
+    }.
+
+    orienta := {
+        // Relacoes removidas para trabalhos com mestrandos na autoria ou coautoria.
+        (P268, T001), (P296, T002), (P178, T003), (P266, T005),
+        (P311, T006), (P079, T007), (P266, T008), (P219, T009),
+        (P054, T010), (P139, T011), (P067, T012), (P079, T013),
+        (P276, T014), (P115, T015), (P123, T016), (P266, T017),
+        (P067, T018), (P123, T019), (P266, T020), (P142, T021),
+        (P139, T022), (P123, T023), (P258, T024), (P123, T025),
+        (P142, T026), (P288, T027), (P067, T028), (P268, T029),
+        (P139, T030), (P054, T031), (P115, T032), (P219, T033),
+        (P257, T034), (P266, T035), (P115, T036), (P278, T037),
+        (P268, T038), (P163, T039), (P161, T040), (P303, T041),
+        (P266, T042), (P219, T043), (P265, T044), (P139, T045),
+        (P276, T046), (P265, T047), (P087, T048), (P163, T049),
+        (P139, T050), (P035, T051), (P238, T052), (P178, T053),
+        (P060, T054), (P231, T055), (P219, T056), (P139, T057),
+        (P268, T058), (P288, T060), (P207, T061), (P021, T062),
+        (P278, T063), (P139, T064), (P087, T065), (P219, T066),
+        (P243, T067), (P115, T068), (P265, T069), (P321, T070),
+        (P022, T071), (P047, T072), (P076, T073), (P265, T074),
+        (P067, T075), (P142, T076), (P139, T077), (P025, T078),
+        (P051, T079), (P021, T080), (P207, T081), (P157, T082),
+        (P321, T083), (P293, T084), (P311, T085), (P268, T086),
+        (P311, T087), (P129, T088), (P268, T089), (P139, T090),
+        (P243, T091), (P139, T092), (P021, T093), (P139, T094),
+        (P076, T095), (P067, T096), (P139, T097), (P076, T098),
+        (P079, T099), (P321, T100), (P243, T101), (P178, T102),
+        (P034, T103), (P139, T104), (P268, T105), (P238, T106),
+        (P076, T107), (P257, T108), (P247, T109), (P265, T110),
+        (P129, T111), (P139, T112), (P142, T113), (P076, T114),
+        (P232, T115), (P046, T116), (P139, T117), (P311, T118),
+        (P200, T119), (P282, T120), (P276, T121), (P288, T122),
+        (P067, T123), (P022, T124), (P046, T125), (P025, T126),
+        (P048, T127), (P178, T128), (P238, T129), (P257, T130),
+        (P139, T131), (P046, T132), (P208, T133), (P048, T134),
+        (P003, T135), (P178, T136), (P139, T137), (P139, T138),
+        (P142, T139), (P139, T140), (P238, T141), (P142, T142),
+        (P139, T143), (P265, T144), (P268, T145), (P067, T146),
+        (P067, T147), (P139, T148), (P057, T149), (P268, T150),
+        (P268, T151), (P296, T152), (P057, T153), (P139, T155),
+        (P027, T156), (P311, T157), (P067, T158), (P139, T159),
+        (P178, T160), (P311, T161), (P003, T162), (P265, T163),
+        (P139, T164), (P265, T165), (P027, T166), (P021, T167),
+        (P322, T168), (P139, T169), (P219, T170), (P139, T171),
+        (P139, T172), (P139, T173), (P257, T174), (P139, T175),
+        (P067, T176), (P208, T177), (P178, T178), (P067, T179),
+        (P276, T180), (P115, T181), (P208, T182), (P243, T183),
+        (P311, T184), (P296, T185), (P159, T187)
+    }.
+
+    avaliadorHabilitado := {
+        P003, P005, P021, P022, P023, P025, P027, P033, P034, P035,
+        P046, P047, P048, P050, P051, P053, P054, P055, P057, P059,
+        P060, P061, P063, P064, P065, P066, P067, P076, P079, P082,
+        P084, P087, P088, P093, P095, P096, P102, P110, P111, P114,
+        P115, P123, P126, P127, P128, P129, P131, P132, P135, P137,
+        P139, P140, P142, P143, P147, P153, P154, P157, P159, P160,
+        P161, P162, P163, P168, P178, P185, P197, P199, P203, P207,
+        P208, P216, P219, P231, P232, P238, P240, P243, P246, P247,
+        P251, P252, P254, P256, P257, P258, P265, P266, P268, P270,
+        P276, P277, P278, P280, P282, P283, P288, P291, P292, P293,
+        P296, P300, P303, P304, P307, P311, P314, P319, P321, P322
+    }.
+
+    apresentadoPorMestrando := {
+        T004, T059, T188, T189, T190, T191, T192, T193, T194, T195
+    }.
+
+    // Cada horario esta associado a um unico dia.
+    horarioDisponivel := {
+        H001 -> D01, H002 -> D01, H003 -> D01, H004 -> D01, H005 -> D01,
+        H006 -> D02, H007 -> D02, H008 -> D02, H009 -> D02, H010 -> D02,
+        H011 -> D02, H012 -> D02, H013 -> D02, H014 -> D02, H015 -> D02,
+        H016 -> D02, H017 -> D02, H018 -> D02, H019 -> D02, H020 -> D02,
+        H021 -> D03, H022 -> D03, H023 -> D03, H024 -> D03, H025 -> D03
+    }.
+}
